@@ -1,0 +1,60 @@
+:root {
+  --primary: #0b4f92;
+  --primary-light: #e6f0fa;
+  --accent: #2c7cc9;
+  --text: #14324d;
+  --bg: #f4f8fc;
+}
+
+body {
+  margin: 0;
+  background: linear-gradient(160deg, #f7fbff 0%, var(--bg) 65%, #eef4fb 100%);
+  color: var(--text);
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-navbar {
+  background: linear-gradient(90deg, var(--primary), #0a3f74);
+}
+
+.hero-card {
+  background: linear-gradient(135deg, #ffffff 0%, var(--primary-light) 100%);
+  border: 1px solid #dbe8f6;
+  box-shadow: 0 12px 30px rgba(11, 79, 146, 0.1);
+}
+
+.feature-card {
+  border-radius: 14px;
+  background-color: #ffffff;
+  border: 1px solid #deebf8;
+}
+
+.card {
+  border-radius: 14px;
+}
+
+.btn-primary {
+  background-color: var(--primary);
+  border-color: var(--primary);
+}
+
+.btn-primary:hover {
+  background-color: #083f74;
+  border-color: #083f74;
+}
+
+.app-footer {
+  background: #e8f0f8;
+  border-top: 1px solid #d3e2f0;
+}
+
+@media (max-width: 768px) {
+  .hero-card {
+    padding: 1.5rem;
+  }
+}
