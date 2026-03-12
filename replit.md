@@ -4,8 +4,8 @@ A full-stack university web app for student engagement, peer connection (study b
 
 ## Architecture
 
-- **Frontend**: React 18 + React Router v6 + Axios + Bootstrap 5, running on port 5000
-- **Backend**: Node.js + Express 5, running on port 3000
+- **Frontend**: React 18 + React Router v6 + Axios + Bootstrap 5, running on port 3000 (mapped to external port 80)
+- **Backend**: Node.js + Express 5, running on port 8000
 - **Database**: PostgreSQL (Replit built-in)
 - **Auth**: JWT authentication with bcrypt password hashing
 
