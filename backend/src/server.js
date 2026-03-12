@@ -10,7 +10,7 @@ const buddyRoutes = require('./routes/buddyRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const seed = require('./seed');
 
-dotenv.config();
+dotenv.config({ path: path.join(__dirname, '../.env') });
 
 const app = express();
 const PORT = process.env.PORT || 8000;
