@@ -21,22 +21,22 @@ const register = async (req, res) => {
   const { fullName, email, password, course, interests, bio } = validation.data;
 
   try {
-    const [existing] = await pool.execute('SELECT id FROM users WHERE email = ?', [email]);
+    const existing = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
 
-    if (existing.length > 0) {
+    if (existing.rows.length > 0) {
       return res.status(409).json({ message: 'Email is already registered' });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const [result] = await pool.execute(
+    const result = await pool.query(
       `INSERT INTO users (full_name, email, password, course, interests, bio, role)
-       VALUES (?, ?, ?, ?, ?, ?, 'student')`,
+       VALUES ($1, $2, $3, $4, $5, $6, 'student') RETURNING id`,
       [fullName, email, hashedPassword, course, interests, bio]
     );
 
     const user = {
-      id: result.insertId,
+      id: result.rows[0].id,
       full_name: fullName,
       email,
       course,
@@ -49,6 +49,7 @@ const register = async (req, res) => {
 
     return res.status(201).json({ message: 'Registration successful', token, user });
   } catch (error) {
+    console.error(error);
     return res.status(500).json({ message: 'Server error during registration' });
   }
 };
@@ -63,13 +64,13 @@ const login = async (req, res) => {
   const { email, password } = validation.data;
 
   try {
-    const [users] = await pool.execute('SELECT * FROM users WHERE email = ?', [email]);
+    const result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
 
-    if (users.length === 0) {
+    if (result.rows.length === 0) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
-    const user = users[0];
+    const user = result.rows[0];
     const isPasswordValid = await bcrypt.compare(password, user.password);
 
     if (!isPasswordValid) {
@@ -92,23 +93,25 @@ const login = async (req, res) => {
       },
     });
   } catch (error) {
+    console.error(error);
     return res.status(500).json({ message: 'Server error during login' });
   }
 };
 
 const getCurrentUser = async (req, res) => {
   try {
-    const [users] = await pool.execute(
-      'SELECT id, full_name, email, course, interests, bio, role, created_at FROM users WHERE id = ?',
+    const result = await pool.query(
+      'SELECT id, full_name, email, course, interests, bio, role, created_at FROM users WHERE id = $1',
       [req.user.id]
     );
 
-    if (users.length === 0) {
+    if (result.rows.length === 0) {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    return res.json(users[0]);
+    return res.json(result.rows[0]);
   } catch (error) {
+    console.error(error);
     return res.status(500).json({ message: 'Server error while fetching user' });
   }
 };

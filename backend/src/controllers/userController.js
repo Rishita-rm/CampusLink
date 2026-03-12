@@ -3,17 +3,18 @@ const { sanitizeText } = require('../middleware/validation');
 
 const getProfile = async (req, res) => {
   try {
-    const [users] = await pool.execute(
-      'SELECT id, full_name, email, course, interests, bio, role, created_at FROM users WHERE id = ?',
+    const result = await pool.query(
+      'SELECT id, full_name, email, course, interests, bio, role, created_at FROM users WHERE id = $1',
       [req.user.id]
     );
 
-    if (users.length === 0) {
+    if (result.rows.length === 0) {
       return res.status(404).json({ message: 'Profile not found' });
     }
 
-    return res.json(users[0]);
+    return res.json(result.rows[0]);
   } catch (error) {
+    console.error(error);
     return res.status(500).json({ message: 'Failed to fetch profile' });
   }
 };
@@ -29,15 +30,14 @@ const updateProfile = async (req, res) => {
   }
 
   try {
-    await pool.execute(
-      `UPDATE users
-       SET full_name = ?, course = ?, interests = ?, bio = ?
-       WHERE id = ?`,
+    await pool.query(
+      `UPDATE users SET full_name = $1, course = $2, interests = $3, bio = $4 WHERE id = $5`,
       [fullName, course, interests, bio, req.user.id]
     );
 
     return res.json({ message: 'Profile updated successfully' });
   } catch (error) {
+    console.error(error);
     return res.status(500).json({ message: 'Failed to update profile' });
   }
 };
@@ -50,61 +50,70 @@ const searchStudents = async (req, res) => {
     let query = `
       SELECT id, full_name, email, course, interests, bio
       FROM users
-      WHERE role = 'student' AND id != ?
+      WHERE role = 'student' AND id != $1
     `;
     const values = [req.user.id];
+    let paramIndex = 2;
 
     if (course) {
-      query += ' AND course LIKE ?';
+      query += ` AND course ILIKE $${paramIndex}`;
       values.push(`%${course}%`);
+      paramIndex++;
     }
 
     if (interest) {
-      query += ' AND interests LIKE ?';
+      query += ` AND interests ILIKE $${paramIndex}`;
       values.push(`%${interest}%`);
+      paramIndex++;
     }
 
     query += ' ORDER BY full_name ASC';
 
-    const [students] = await pool.execute(query, values);
+    const result = await pool.query(query, values);
 
-    return res.json(students);
+    return res.json(result.rows);
   } catch (error) {
+    console.error(error);
     return res.status(500).json({ message: 'Failed to search students' });
   }
 };
 
 const getDashboardSummary = async (req, res) => {
   try {
-    const [savedEvents] = await pool.execute(
+    const savedEvents = await pool.query(
       `SELECT e.*
        FROM saved_events se
        JOIN events e ON se.event_id = e.id
-       WHERE se.user_id = ?
+       WHERE se.user_id = $1
        ORDER BY e.event_date ASC`,
       [req.user.id]
     );
 
-    const [incomingRequests] = await pool.execute(
+    const incomingRequests = await pool.query(
       `SELECT br.id, br.status, br.created_at, u.full_name AS sender_name, u.course, u.interests
        FROM buddy_requests br
        JOIN users u ON br.sender_id = u.id
-       WHERE br.receiver_id = ?
+       WHERE br.receiver_id = $1
        ORDER BY br.created_at DESC`,
       [req.user.id]
     );
 
-    const [outgoingRequests] = await pool.execute(
+    const outgoingRequests = await pool.query(
       `SELECT br.id, br.status, br.created_at, u.full_name AS receiver_name, u.course, u.interests
        FROM buddy_requests br
        JOIN users u ON br.receiver_id = u.id
-       WHERE br.sender_id = ?
+       WHERE br.sender_id = $1
        ORDER BY br.created_at DESC`,
       [req.user.id]
     );
 
-    return res.json({ savedEvents, incomingRequests, outgoingRequests });
+    return res.json({
+      savedEvents: savedEvents.rows,
+      incomingRequests: incomingRequests.rows,
+      outgoingRequests: outgoingRequests.rows,
+    });
   } catch (error) {
+    console.error(error);
     return res.status(500).json({ message: 'Failed to load dashboard data' });
   }
 };

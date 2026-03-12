@@ -12,55 +12,56 @@ const sendBuddyRequest = async (req, res) => {
   }
 
   try {
-    const [receiver] = await pool.execute('SELECT id FROM users WHERE id = ? AND role = ? ', [receiverId, 'student']);
+    const receiver = await pool.query('SELECT id FROM users WHERE id = $1 AND role = $2', [receiverId, 'student']);
 
-    if (receiver.length === 0) {
+    if (receiver.rows.length === 0) {
       return res.status(404).json({ message: 'Receiver not found' });
     }
 
-    const [existing] = await pool.execute(
-      `SELECT id FROM buddy_requests
-       WHERE sender_id = ? AND receiver_id = ?`,
+    const existing = await pool.query(
+      `SELECT id FROM buddy_requests WHERE sender_id = $1 AND receiver_id = $2`,
       [req.user.id, receiverId]
     );
 
-    if (existing.length > 0) {
+    if (existing.rows.length > 0) {
       return res.status(409).json({ message: 'Request already sent' });
     }
 
-    await pool.execute(
-      'INSERT INTO buddy_requests (sender_id, receiver_id, status) VALUES (?, ?, ?)',
+    await pool.query(
+      'INSERT INTO buddy_requests (sender_id, receiver_id, status) VALUES ($1, $2, $3)',
       [req.user.id, receiverId, 'pending']
     );
 
     return res.status(201).json({ message: 'Buddy request sent' });
   } catch (error) {
+    console.error(error);
     return res.status(500).json({ message: 'Failed to send request' });
   }
 };
 
 const getBuddyRequests = async (req, res) => {
   try {
-    const [incoming] = await pool.execute(
+    const incoming = await pool.query(
       `SELECT br.id, br.status, br.created_at, u.id AS sender_id, u.full_name AS sender_name, u.course, u.interests
        FROM buddy_requests br
        JOIN users u ON br.sender_id = u.id
-       WHERE br.receiver_id = ?
+       WHERE br.receiver_id = $1
        ORDER BY br.created_at DESC`,
       [req.user.id]
     );
 
-    const [outgoing] = await pool.execute(
+    const outgoing = await pool.query(
       `SELECT br.id, br.status, br.created_at, u.id AS receiver_id, u.full_name AS receiver_name, u.course, u.interests
        FROM buddy_requests br
        JOIN users u ON br.receiver_id = u.id
-       WHERE br.sender_id = ?
+       WHERE br.sender_id = $1
        ORDER BY br.created_at DESC`,
       [req.user.id]
     );
 
-    return res.json({ incoming, outgoing });
+    return res.json({ incoming: incoming.rows, outgoing: outgoing.rows });
   } catch (error) {
+    console.error(error);
     return res.status(500).json({ message: 'Failed to fetch buddy requests' });
   }
 };
@@ -74,19 +75,20 @@ const updateBuddyRequestStatus = async (req, res) => {
   }
 
   try {
-    const [requests] = await pool.execute(
-      'SELECT id FROM buddy_requests WHERE id = ? AND receiver_id = ?',
+    const requests = await pool.query(
+      'SELECT id FROM buddy_requests WHERE id = $1 AND receiver_id = $2',
       [requestId, req.user.id]
     );
 
-    if (requests.length === 0) {
+    if (requests.rows.length === 0) {
       return res.status(404).json({ message: 'Request not found' });
     }
 
-    await pool.execute('UPDATE buddy_requests SET status = ? WHERE id = ?', [status, requestId]);
+    await pool.query('UPDATE buddy_requests SET status = $1 WHERE id = $2', [status, requestId]);
 
     return res.json({ message: `Request ${status}` });
   } catch (error) {
+    console.error(error);
     return res.status(500).json({ message: 'Failed to update request status' });
   }
 };
