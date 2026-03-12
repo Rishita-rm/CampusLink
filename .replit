@@ -14,6 +14,10 @@ localPort = 5000
 externalPort = 5000
 
 [[ports]]
+localPort = 5001
+externalPort = 3001
+
+[[ports]]
 localPort = 8000
 externalPort = 8000
 
@@ -59,5 +63,5 @@ outputType = "console"
 
 [deployment]
 deploymentTarget = "autoscale"
-run = ["bash", "-c", "cd backend && node src/server.js & cd frontend && npx serve -s build -l 5000"]
+run = ["bash", "-c", "NODE_ENV=production PORT=5000 node backend/src/server.js"]
 build = ["bash", "-c", "cd frontend && npm run build"]
