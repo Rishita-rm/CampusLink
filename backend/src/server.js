@@ -8,6 +8,7 @@ const userRoutes = require('./routes/userRoutes');
 const eventRoutes = require('./routes/eventRoutes');
 const buddyRoutes = require('./routes/buddyRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const seed = require('./seed');
 
 dotenv.config();
 
@@ -41,6 +42,7 @@ app.use((err, _req, res, _next) => {
   return res.status(500).json({ message: 'Internal server error' });
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
   console.log(`Server running on port ${PORT} (${IS_PRODUCTION ? 'production' : 'development'})`);
+  await seed();
 });
